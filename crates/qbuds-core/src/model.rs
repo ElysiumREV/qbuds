@@ -158,6 +158,15 @@ pub fn identify(vendor_id: u16) -> Identified {
     }
 }
 
+/// Identify a device from its Bluetooth name (e.g. `QCY-T13 ANC`), when no advertisement is
+/// available. Less reliable than [`identify`]: users can rename their earbuds.
+pub fn identify_by_name(name: &str) -> Option<&'static Model> {
+    let norm =
+        |s: &str| s.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_uppercase();
+    let name = norm(name);
+    MODELS.iter().copied().find(|m| norm(m.name) == name)
+}
+
 impl PartialEq for Model {
     fn eq(&self, other: &Self) -> bool {
         std::ptr::eq(self, other)
@@ -179,6 +188,13 @@ mod tests {
         assert_eq!(identify(0x1171), Identified::Generic(&GENERIC_JIELI_CLASSIC));
         assert_eq!(identify(0x8071), Identified::UnsupportedFamily(Family::JieliCustom));
         assert_eq!(identify(0x1234), Identified::Unknown);
+    }
+
+    #[test]
+    fn identifies_by_name() {
+        assert_eq!(identify_by_name("QCY-T13 ANC"), Some(&T13_ANC));
+        assert_eq!(identify_by_name("qcy t13 anc"), Some(&T13_ANC));
+        assert_eq!(identify_by_name("QCY-T13"), None);
     }
 
     #[test]
