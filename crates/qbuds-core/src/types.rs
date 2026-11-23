@@ -56,7 +56,7 @@ pub enum GestureFunction {
 pub struct EqPreset {
     /// Wire id.
     pub id: u8,
-    /// Our own descriptive name. QCY's official names are server-side.
+    /// English name, matching the official app's preset list.
     pub label: &'static str,
 }
 

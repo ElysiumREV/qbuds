@@ -164,18 +164,18 @@ Reply data: `FF` + attribute `0C 04 <mode> <g1..g10>`.
 
 T13 ANC presets as reported by the device:
 
-| Mode | Curve (dB, 31 Hz → 16 kHz) |
-|------|----------------------------|
-| `0x01` | −8 −7 −2 +2 −3 0 +2 0 0 0 (factory default) |
-| `0x02` | −6 +5 −3 −2 +5 +4 −4 −3 +6 +4 |
-| `0x03` | +8 +7 +6 +4 0 0 0 0 0 0 |
-| `0x04` | +7 +6 +2 +1 −3 −4 +2 +1 +4 +5 |
-| `0x05` | +5 −5 −4 −4 +3 +2 +4 +4 0 0 |
-| `0x06` | +6 +7 +1 +2 −1 +1 −4 −6 −7 −8 |
+| Mode | Name in the official app | Curve (dB, 31 Hz → 16 kHz) |
+|------|------|----------------------------|
+| `0x01` | Default (factory) | −8 −7 −2 +2 −3 0 +2 0 0 0 |
+| `0x02` | Pop | −6 +5 −3 −2 +5 +4 −4 −3 +6 +4 |
+| `0x03` | Bass | +8 +7 +6 +4 0 0 0 0 0 0 |
+| `0x04` | Rock | +7 +6 +2 +1 −3 −4 +2 +1 +4 +5 |
+| `0x05` | Soft | +5 −5 −4 −4 +3 +2 +4 +4 0 0 |
+| `0x06` | Classical | +6 +7 +1 +2 −1 +1 −4 −6 −7 −8 |
 | `0x07` | switches to custom (`0xFF`) and reports the stored custom curve |
 | `0x00`, `0x08`, `0x09` | invalid: the device falls back to `0x01` |
 
-The preset display names come from QCY's server-side product config and are not on the device.
+The device stores only ids. The names come from the official app's list, in the same order.
 
 ### Single-byte settings (types 5, 8, 10)
 
