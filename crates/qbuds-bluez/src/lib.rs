@@ -86,6 +86,23 @@ impl Bluez {
         Ok(list)
     }
 
+    /// The earbuds to talk to: `address` if given, else the best known device, else whatever
+    /// shows up during `scan_for`. `None` if nothing was found.
+    pub async fn find(&self, address: Option<Address>, scan_for: Duration) -> Result<Option<Found>> {
+        if let Some(addr) = address {
+            if let Some(f) = self.inspect(addr).await.ok().flatten() {
+                return Ok(Some(f));
+            }
+            let list = self.scan(scan_for).await?;
+            return Ok(list.into_iter().find(|f| f.address == addr));
+        }
+        let mut list = self.scan(Duration::ZERO).await?;
+        if list.is_empty() {
+            list = self.scan(scan_for).await?;
+        }
+        Ok(list.into_iter().next())
+    }
+
     /// Look at one device and return it if it is a QCY device.
     ///
     /// The model comes from the advertisement. BlueZ forgets advertisement data after a

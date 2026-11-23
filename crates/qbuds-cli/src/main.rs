@@ -214,22 +214,22 @@ async fn main() -> Result<()> {
 
 /// Pick the earbuds to talk to: `--device`, else the best known one, else scan a few seconds.
 async fn find(bluez: &Bluez, device: Option<BtAddress>) -> Result<Found> {
-    if let Some(addr) = device {
-        return bluez.inspect(addr).await?.ok_or_else(|| {
-            anyhow!("{addr} is not a known QCY device. Run `qbuds scan` to see what the adapter finds.")
-        });
+    if device.is_none() {
+        let known = bluez.scan(Duration::ZERO).await?;
+        if known.len() > 1 {
+            eprintln!(
+                "{} QCY devices found, using {}. Pick one with --device.",
+                known.len(),
+                known[0].address
+            );
+        }
     }
-    let mut list = bluez.scan(Duration::ZERO).await?;
-    if list.is_empty() {
-        eprintln!("Looking for QCY earbuds…");
-        list = bluez.scan(Duration::from_secs(5)).await?;
-    }
-    match list.len() {
-        0 => bail!("no QCY earbuds found. Are they out of the case and paired with this computer?"),
-        1 => {}
-        n => eprintln!("{n} QCY devices found, using {}. Pick one with --device.", list[0].address),
-    }
-    Ok(list.swap_remove(0))
+    bluez.find(device, Duration::from_secs(5)).await?.ok_or_else(|| match device {
+        Some(addr) => anyhow!("{addr} was not found. Run `qbuds scan` to see what the adapter finds."),
+        None => anyhow!(
+            "no QCY earbuds found. Close the phone app, take the earbuds out of the case and try again."
+        ),
+    })
 }
 
 async fn scan(bluez: &Bluez, duration: Duration) -> Result<()> {
