@@ -1,0 +1,20 @@
+[package]
+name = "qbuds-bluez"
+description = "Linux (BlueZ) transport for QBuds"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+qbuds-proto.workspace = true
+qbuds-core.workspace = true
+thiserror.workspace = true
+tracing = "0.1"
+tokio = { version = "1", features = ["sync", "time", "rt", "macros"] }
+futures-util = "0.3"
+bluer = { version = "0.17.4", features = ["bluetoothd"] }
+
+[lints]
+workspace = true
