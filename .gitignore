@@ -1,0 +1,15 @@
+# Proprietary QCY material: never commit
+*.apk
+*.xapk
+decompiled/
+
+# Rust
+/target/
+
+# Python
+__pycache__/
+*.pyc
+
+# Captures may contain personal device addresses
+*.btsnoop
+*.log
