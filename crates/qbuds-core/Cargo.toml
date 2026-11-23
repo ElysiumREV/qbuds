@@ -1,0 +1,20 @@
+[package]
+name = "qbuds-core"
+description = "Models, drivers and sessions for QCY earbuds (transport-agnostic)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+qbuds-proto.workspace = true
+thiserror.workspace = true
+tokio = { version = "1", features = ["sync", "time", "rt", "macros"] }
+tracing = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["sync", "time", "rt", "macros", "test-util"] }
+
+[lints]
+workspace = true
