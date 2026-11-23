@@ -3,8 +3,9 @@
 Unofficial, open-source desktop app for **QCY earbuds**: control ANC, EQ, gestures and more
 from your computer, no phone needed.
 
-> **Status:** early development. The protocol is reverse-engineered and verified on hardware.
-> The desktop app (Rust + [GPUI](https://www.gpui.rs/)) is next. Linux first, then Windows.
+> **Status:** early development. The protocol is reverse-engineered and verified on hardware, and
+> the `qbuds` command-line tool works on Linux. The desktop app (Rust + [GPUI](https://www.gpui.rs/))
+> is next. Linux first, then Windows.
 
 ## Supported devices
 
@@ -21,6 +22,42 @@ Support for more QCY models is planned through per-model drivers.
 - Equalizer: 6 built-in presets and a 10-band custom EQ
 - Game (low-latency) mode, sleep mode, in-ear detection
 - Touch gestures (single / double / triple tap per bud)
+
+## Command line (Linux)
+
+Requires BlueZ. Pair the earbuds with your computer as usual and close the QCY phone app (the
+earbuds accept only one controller at a time).
+
+```sh
+cargo run --release -p qbuds-cli -- status        # or build and use target/release/qbuds
+qbuds scan                       # list QCY earbuds in range
+qbuds status                     # battery, noise mode, EQ, toggles, gestures
+qbuds noise anc|off|transparency
+qbuds eq preset bass             # by name or number
+qbuds eq custom -2 0 1 2 3 3 2 1 0 0   # 31 Hz … 16 kHz, in dB
+qbuds game on|off
+qbuds sleep on|off
+qbuds gesture left triple next   # functions: none, play-pause, previous, next, assistant,
+                                 # volume-up, volume-down, game-mode, noise-control
+qbuds watch                      # follow battery / noise mode / device events
+qbuds release                    # hand the control link back to the phone app
+```
+
+Every command accepts `--demo` (simulated T13 ANC, no hardware needed), `--device <BLE address>`
+and `--keep` (stay connected afterwards; by default qbuds disconnects the control link it opened).
+Audio is never interrupted.
+
+## Project layout
+
+| Crate | Purpose |
+|-------|---------|
+| `qbuds-proto` | Wire formats (RCSP framing, ADV/SysInfo payloads, QCY advertisement). No I/O. |
+| `qbuds-core` | Model registry, chip-family drivers, simulator. Platform independent. |
+| `qbuds-bluez` | Linux Bluetooth transport (BlueZ). |
+| `qbuds-cli` | The `qbuds` command. |
+
+Adding a QCY model whose chip family is already supported means adding one entry to
+`crates/qbuds-core/src/model.rs`.
 
 ## Protocol
 
