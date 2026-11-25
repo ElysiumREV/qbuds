@@ -3,9 +3,9 @@
 Unofficial, open-source desktop app for **QCY earbuds**: control ANC, EQ, gestures and more
 from your computer, no phone needed.
 
-> **Status:** early development. The protocol is reverse-engineered and verified on hardware, and
-> the `qbuds` command-line tool works on Linux. The desktop app (Rust + [GPUI](https://www.gpui.rs/))
-> is next. Linux first, then Windows.
+> **Status:** early development. The protocol is reverse-engineered and verified on hardware. The
+> desktop app (Rust + [GPUI](https://www.gpui.rs/)) and the `qbuds` command-line tool work on
+> Linux. Windows is next.
 
 ## Supported devices
 
@@ -23,10 +23,28 @@ Support for more QCY models is planned through per-model drivers.
 - Game (low-latency) mode, sleep mode, in-ear detection
 - Touch gestures (single / double / triple tap per bud)
 
-## Command line (Linux)
+## Before you start
 
-Requires BlueZ. Pair the earbuds with your computer as usual and close the QCY phone app (the
-earbuds accept only one controller at a time).
+- Linux with BlueZ. Pair the earbuds with your computer as usual.
+- Close the QCY phone app: the earbuds accept only one controller at a time.
+- Take **both** earbuds out of the case to connect. Once connected you can put one back: every
+  setting keeps working except noise control, which the earbuds only change with both buds out.
+
+## Desktop app (Linux)
+
+```sh
+cargo run --release -p qbuds-gui           # real earbuds
+cargo run --release -p qbuds-gui -- --demo # simulated T13 ANC, no hardware needed
+```
+
+It finds the earbuds on its own, follows changes made on the buds (touch controls, battery) and
+reconnects if they drop. **Hand over to phone** releases the control link so the phone app can
+take it; closing the window does the same. Audio is never interrupted.
+
+The app follows the system light/dark setting. `QBUDS_THEME=light` or `QBUDS_THEME=dark` forces
+one.
+
+## Command line (Linux)
 
 ```sh
 cargo run --release -p qbuds-cli -- status        # or build and use target/release/qbuds
@@ -55,6 +73,7 @@ Audio is never interrupted.
 | `qbuds-core` | Model registry, chip-family drivers, simulator. Platform independent. |
 | `qbuds-bluez` | Linux Bluetooth transport (BlueZ). |
 | `qbuds-cli` | The `qbuds` command. |
+| `qbuds-gui` | The desktop app (GPUI via gpui-kit). |
 
 Adding a QCY model whose chip family is already supported means adding one entry to
 `crates/qbuds-core/src/model.rs`.
