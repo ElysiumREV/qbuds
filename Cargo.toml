@@ -17,3 +17,8 @@ thiserror = "2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# GPUI is slow unoptimised. Optimise dependencies even in debug builds; our own crates stay quick
+# to rebuild.
+[profile.dev.package."*"]
+opt-level = 2
