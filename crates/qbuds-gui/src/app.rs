@@ -86,6 +86,7 @@ impl QBuds {
     }
 
     fn apply(&mut self, update: Update, window: &mut Window, cx: &mut Context<Self>) {
+        let resync = matches!(update, Update::Resync(_));
         match update {
             Update::Conn(conn) => {
                 if let Conn::Connected { model, .. } = &conn {
@@ -98,8 +99,8 @@ impl QBuds {
                 }
                 self.conn = conn;
             }
-            Update::State(state) => {
-                let old = self.state.take();
+            Update::State(state) | Update::Resync(state) => {
+                let old = self.state.take().filter(|_| !resync);
                 if old.as_ref().map(|s| s.eq) != Some(state.eq)
                     && let Some(eq) = state.eq
                 {

@@ -12,6 +12,8 @@ use tokio::time::{Instant, MissedTickBehavior, interval, sleep_until};
 
 /// How often battery, noise mode and game mode are re-read (the buds do not report them).
 const LIVE_POLL: Duration = Duration::from_secs(2);
+/// Full re-read, to catch changes made elsewhere (phone app, CLI) the device does not announce.
+const FULL_POLL: Duration = Duration::from_secs(15);
 /// Wait before searching again after the earbuds went away.
 const RETRY: Duration = Duration::from_secs(5);
 /// Consecutive failed polls before the link is considered lost.
@@ -52,8 +54,10 @@ pub enum Conn {
 pub enum Update {
     Conn(Conn),
     State(DeviceState),
-    /// A command failed. The next `State` shows what the device really has.
+    /// A command failed. The `Resync` that follows shows what the device really has.
     Error(String),
+    /// The device state after a failed write: controls must drop whatever the user picked.
+    Resync(DeviceState),
 }
 
 pub struct Backend {
@@ -117,6 +121,8 @@ impl Worker {
     async fn run(mut self, mut cmds: mpsc::UnboundedReceiver<Cmd>) {
         let mut live = interval(LIVE_POLL);
         live.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        let mut full = interval(FULL_POLL);
+        full.set_missed_tick_behavior(MissedTickBehavior::Delay);
         loop {
             let retry_at = self.retry_at;
             tokio::select! {
@@ -137,6 +143,7 @@ impl Worker {
                     Some(DeviceEvent::Disconnected) | None => self.lost("The earbuds disconnected.").await,
                 },
                 _ = live.tick(), if self.driver.is_some() => self.poll_live().await,
+                _ = full.tick(), if self.driver.is_some() => self.refresh().await,
                 _ = sleep_until(retry_at.unwrap_or_else(Instant::now)), if retry_at.is_some() => {
                     self.connect().await;
                 }
@@ -174,9 +181,10 @@ impl Worker {
         };
         if let Err(e) = result {
             self.send(Update::Error(format!("The earbuds did not accept the change: {e}")));
+            self.resync().await;
+        } else {
+            self.refresh().await;
         }
-        // Report what the device has now, whether the write worked or not.
-        self.refresh().await;
     }
 
     async fn connect(&mut self) {
@@ -241,10 +249,24 @@ impl Worker {
         match driver.refresh().await {
             Ok(s) => {
                 self.poll_failures = 0;
-                self.state = s.clone();
-                self.send(Update::State(s));
+                if s != self.state {
+                    self.state = s.clone();
+                    self.send(Update::State(s));
+                }
             }
             Err(e) => tracing::warn!(%e, "refresh failed"),
+        }
+    }
+
+    /// Re-read everything and make the UI show it even if nothing changed.
+    async fn resync(&mut self) {
+        let Some(driver) = self.driver.as_deref() else { return };
+        match driver.refresh().await {
+            Ok(s) => {
+                self.state = s.clone();
+                self.send(Update::Resync(s));
+            }
+            Err(e) => tracing::warn!(%e, "resync failed"),
         }
     }
 
