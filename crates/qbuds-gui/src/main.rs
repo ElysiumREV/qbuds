@@ -5,8 +5,8 @@
 mod app;
 mod assets;
 mod backend;
+mod theme;
 
-use gpui_kit::component::{Theme, ThemeMode};
 use gpui_kit::*;
 
 use crate::app::QBuds;
@@ -23,10 +23,7 @@ fn main() {
 
     gpui_kit::application().with_assets(assets::Assets).run(move |cx| {
         gpui_kit::init(cx);
-        Theme::sync_system_appearance(None, cx);
-        if std::env::var("QBUDS_THEME").is_ok_and(|t| t == "dark") {
-            Theme::change(ThemeMode::Dark, None, cx);
-        }
+        theme::init(cx);
 
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size(px(480.), px(900.)), cx))),

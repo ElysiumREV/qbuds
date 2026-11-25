@@ -41,7 +41,9 @@ pub struct QBuds {
 impl QBuds {
     pub fn new(backend: Backend, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let Backend { tx, mut rx } = backend;
-        let mut subscriptions = Vec::new();
+        let mut subscriptions = vec![cx.observe_window_appearance(window, |_, window, cx| {
+            crate::theme::apply(Some(window), cx);
+        })];
         let eq_sliders: Vec<_> = (0..10)
             .map(|_| {
                 let s = cx.new(|_| SliderState::new().min(-12.).max(12.).step(1.).default_value(0.));
@@ -549,6 +551,9 @@ impl Render for QBuds {
         root.child(
             div().id("content").flex_1().overflow_y_scroll().child(
                 v_flex()
+                    .w_full()
+                    .max_w(px(760.))
+                    .mx_auto()
                     .gap_3()
                     .px_5()
                     .pb_5()
@@ -569,6 +574,7 @@ fn section(title: &'static str, cx: &mut Context<QBuds>) -> Div {
         .gap_3()
         .p_4()
         .rounded(theme.radius_lg)
+        .bg(theme.group_box)
         .border_1()
         .border_color(theme.border)
         .child(div().text_sm().font_semibold().child(title))
