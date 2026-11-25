@@ -14,6 +14,8 @@ pub enum Error {
     Status { opcode: u8, status: u8 },
     #[error("device did not apply the change")]
     NotApplied,
+    #[error("the earbuds switched back: {0}")]
+    Reverted(&'static str),
     #[error("unexpected reply: {0}")]
     Protocol(String),
     #[error("{0} is not supported by this model")]

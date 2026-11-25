@@ -326,7 +326,7 @@ mod linux {
     use qbuds_bluez::{Bluez, BtAddress, Found};
     use qbuds_core::transport::Link;
 
-    const SCAN_FOR: Duration = Duration::from_secs(5);
+    const SCAN_FOR: Duration = Duration::from_secs(10);
 
     #[derive(Default)]
     pub struct Linux {

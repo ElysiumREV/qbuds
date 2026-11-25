@@ -14,7 +14,13 @@ QCY earbuds expose two addresses:
 
 On the T13 ANC the BLE control address only advertises while **both** buds are out of the case
 (tested 2026-11-25: right only, left only → nothing; both out → advertising within seconds, audio
-works with one bud either way). It also stops advertising while a phone holds the control link.
+works with one bud either way). It also stops advertising while a phone holds the control link,
+and it can take more than 5 s to start advertising after the buds leave the case.
+
+A control link opened with both buds out **survives** putting one bud back in the case. EQ, game
+mode and the other settings still work then; noise mode does not: the earbuds accept the write,
+report the new mode, then switch back to the previous one within ~250 ms. Drivers re-read the
+noise mode ~0.8 s after writing it to catch this.
 
 The BLE advertisement carries manufacturer data (24 bytes) that identifies the model:
 

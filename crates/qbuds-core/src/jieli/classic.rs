@@ -19,6 +19,8 @@ use crate::{Error, Result};
 const READ_ATTEMPTS: usize = 3;
 /// Pause before reading back a write whose reply was lost.
 const VERIFY_DELAY: Duration = Duration::from_millis(300);
+/// A T13 ANC with one bud in the case accepts a noise-mode change, then reverts it within ~250 ms.
+const NOISE_SETTLE: Duration = Duration::from_millis(800);
 /// The app writes `127` for "no action". Factory firmware stores `0`.
 const FN_NONE_WRITE: u8 = 127;
 
@@ -148,10 +150,15 @@ impl Driver for JieliClassic {
     fn set_noise_mode(&self, mode: NoiseMode) -> BoxFuture<'_, Result<()>> {
         Box::pin(async move {
             self.require(self.model.features.noise_modes, &mode, "this noise mode")?;
-            self.write_adv(kind::NOISE_MODE, adv::set_noise_mode_request(noise_to_wire(mode)), |i| {
-                i.noise.and_then(|n| noise_from_wire(n.mode())) == Some(mode)
-            })
-            .await
+            let applied = |i: &AdvInfo| i.noise.and_then(|n| noise_from_wire(n.mode())) == Some(mode);
+            self.write_adv(kind::NOISE_MODE, adv::set_noise_mode_request(noise_to_wire(mode)), applied)
+                .await?;
+            tokio::time::sleep(NOISE_SETTLE).await;
+            if applied(&self.read_adv(&[kind::NOISE_MODE]).await?) {
+                Ok(())
+            } else {
+                Err(Error::Reverted("noise control needs both earbuds out of the case"))
+            }
         })
     }
 
