@@ -41,6 +41,11 @@ It finds the earbuds on its own, follows changes made on the buds (touch control
 reconnects if they drop. **Hand over to phone** releases the control link so the phone app can
 take it; closing the window does the same. Audio is never interrupted.
 
+With a system tray (KDE, Waybar, GNOME with the AppIndicator extension…) QBuds lives there: the
+icon shows the battery, its menu switches noise control, and clicking it opens or closes the
+window. Closing the window keeps QBuds in the tray; quit from the tray menu. `--hidden` starts it
+in the tray only (handy for autostart).
+
 The app follows the system light/dark setting. `QBUDS_THEME=light` or `QBUDS_THEME=dark` forces
 one.
 

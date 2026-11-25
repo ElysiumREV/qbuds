@@ -13,7 +13,7 @@ Linux first (BlueZ), Windows next. GPL-3.0-or-later.
 | `qbuds-core` | Model registry (`model.rs`), chip-family drivers (`jieli/`), simulator (`sim.rs`). Platform independent. |
 | `qbuds-bluez` | Linux transport: scan, connect, GATT link. |
 | `qbuds-cli` | The `qbuds` command. |
-| `qbuds-gui` | Desktop app: `backend.rs` (Tokio worker owning the driver), `app.rs` (GPUI view), `theme.rs`, `assets.rs`. |
+| `qbuds-gui` | Desktop app: `backend.rs` (Tokio worker owning the driver), `hub.rs` (app-wide state, outlives the window), `app.rs` (window view), `tray.rs` (tray icon), `theme.rs`, `assets.rs`. |
 
 Everything known about the protocol is in `docs/protocol.md`. Keep it updated when you learn
 something on hardware.
@@ -61,6 +61,11 @@ Use `--demo` for anything that does not need real hardware.
 - Extra Lucide icons must be listed in `assets.rs` (`icon_assets!`).
 - Do not screenshot the user's desktop or move their windows to check the UI. Ask them for a
   screenshot, or use an isolated headless compositor.
+- The tray (`ksni`) must use its `blocking`/`async-io` features, never `tokio`: that feature
+  switches the shared `zbus` to Tokio mode and GPUI panics ("no reactor running").
+- With a tray, the app uses `QuitMode::Explicit`; otherwise GPUI quits when the last window closes.
+- The tray can be exercised without clicking: `busctl --user` on the item's `Activate` and on
+  `/MenuBar` `com.canonical.dbusmenu` `Event <id> clicked`.
 - Killing it from a script: `pkill -x qbuds-gui` (not `-f`).
 
 ## Adding a model

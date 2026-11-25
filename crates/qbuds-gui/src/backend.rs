@@ -51,6 +51,7 @@ pub enum Conn {
     Released,
 }
 
+#[derive(Clone, Debug)]
 pub enum Update {
     Conn(Conn),
     State(DeviceState),

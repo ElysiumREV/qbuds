@@ -16,7 +16,9 @@ use qbuds_core::{
 };
 use tokio::sync::mpsc::UnboundedSender;
 
-use crate::backend::{Backend, Cmd, Conn, Update};
+use crate::backend::{Cmd, Conn, Update};
+use crate::hub::Hub;
+use crate::tray::noise_label;
 
 const EQ_LABELS: [&str; 10] = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 
@@ -35,15 +37,19 @@ pub struct QBuds {
     eq_sliders: Vec<Entity<SliderState>>,
     gestures: Vec<GestureControl>,
     _subscriptions: Vec<Subscription>,
-    _updates: Task<()>,
 }
 
 impl QBuds {
-    pub fn new(backend: Backend, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let Backend { tx, mut rx } = backend;
-        let mut subscriptions = vec![cx.observe_window_appearance(window, |_, window, cx| {
-            crate::theme::apply(Some(window), cx);
-        })];
+    pub fn new(hub: &Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let tx = hub.read(cx).sender();
+        let mut subscriptions = vec![
+            cx.observe_window_appearance(window, |_, window, cx| {
+                crate::theme::apply(Some(window), cx);
+            }),
+            cx.subscribe_in(hub, window, |this, _, update: &Update, window, cx| {
+                this.apply(update.clone(), window, cx)
+            }),
+        ];
         let eq_sliders: Vec<_> = (0..10)
             .map(|_| {
                 let s = cx.new(|_| SliderState::new().min(-12.).max(12.).step(1.).default_value(0.));
@@ -58,14 +64,7 @@ impl QBuds {
                 s
             })
             .collect();
-        let updates = cx.spawn_in(window, async move |this, cx| {
-            while let Some(update) = rx.recv().await {
-                if this.update_in(cx, |this, window, cx| this.apply(update, window, cx)).is_err() {
-                    break;
-                }
-            }
-        });
-        QBuds {
+        let mut this = QBuds {
             tx,
             conn: Conn::Searching,
             state: None,
@@ -73,16 +72,21 @@ impl QBuds {
             eq_sliders,
             gestures: Vec::new(),
             _subscriptions: subscriptions,
-            _updates: updates,
+        };
+        // Catch up with what happened before this window opened.
+        let (conn, state) = {
+            let hub = hub.read(cx);
+            (hub.conn.clone(), hub.state.clone())
+        };
+        this.apply(Update::Conn(conn), window, cx);
+        if let Some(state) = state {
+            this.apply(Update::State(state), window, cx);
         }
+        this
     }
 
     fn send(&self, cmd: Cmd) {
         let _ = self.tx.send(cmd);
-    }
-
-    pub fn sender(&self) -> UnboundedSender<Cmd> {
-        self.tx.clone()
     }
 
     fn apply(&mut self, update: Update, window: &mut Window, cx: &mut Context<Self>) {
@@ -581,13 +585,6 @@ fn section(title: &'static str, cx: &mut Context<QBuds>) -> Div {
         .child(div().text_sm().font_semibold().child(title))
 }
 
-fn noise_label(m: NoiseMode) -> &'static str {
-    match m {
-        NoiseMode::Anc => "Noise cancelling",
-        NoiseMode::Off => "Off",
-        NoiseMode::Transparency => "Transparency",
-    }
-}
 
 fn toggle_text(t: Toggle) -> (&'static str, &'static str) {
     match t {
