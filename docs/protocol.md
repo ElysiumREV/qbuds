@@ -12,6 +12,10 @@ QCY earbuds expose two addresses:
 | BR/EDR (classic) | `84:AC:60:xx:xx:01` | A2DP / HFP audio |
 | BLE | `84:AC:60:xx:xx:02` | Control channel (this document) |
 
+On the T13 ANC the BLE control address only advertises while **both** buds are out of the case
+(tested 2026-11-25: right only, left only → nothing; both out → advertising within seconds, audio
+works with one bud either way). It also stops advertising while a phone holds the control link.
+
 The BLE advertisement carries manufacturer data (24 bytes) that identifies the model:
 
 | Offset | Meaning |

@@ -348,7 +348,7 @@ mod linux {
             let bluez = self.bluez().await?;
             match bluez.find(None, SCAN_FOR).await {
                 Ok(Some(f)) => Ok(f),
-                Ok(None) => Err("No QCY earbuds found. Close the QCY phone app and take the earbuds \
+                Ok(None) => Err("No QCY earbuds found. Close the QCY phone app and take both earbuds \
                                  out of the case."
                     .into()),
                 Err(e) => Err(e.to_string()),

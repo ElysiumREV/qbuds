@@ -227,7 +227,7 @@ async fn find(bluez: &Bluez, device: Option<BtAddress>) -> Result<Found> {
     bluez.find(device, Duration::from_secs(5)).await?.ok_or_else(|| match device {
         Some(addr) => anyhow!("{addr} was not found. Run `qbuds scan` to see what the adapter finds."),
         None => anyhow!(
-            "no QCY earbuds found. Close the phone app, take the earbuds out of the case and try again."
+            "no QCY earbuds found. Close the phone app, take both earbuds out of the case and try again."
         ),
     })
 }

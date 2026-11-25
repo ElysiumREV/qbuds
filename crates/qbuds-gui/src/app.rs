@@ -494,7 +494,7 @@ impl QBuds {
                 Ic::BluetoothSearching,
                 true,
                 "Looking for your earbuds".into(),
-                "Take them out of the case. They need to be paired with this computer.".into(),
+                "Take both earbuds out of the case (one alone is not enough). They need to be paired with this computer.".into(),
                 None,
             ),
             Conn::Connecting { name } => {
