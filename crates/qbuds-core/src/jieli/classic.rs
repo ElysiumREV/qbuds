@@ -205,6 +205,35 @@ impl Driver for JieliClassic {
         })
     }
 
+    fn set_name(&self, name: &str) -> BoxFuture<'_, Result<()>> {
+        let name = name.trim().to_owned();
+        Box::pin(async move {
+            let max = self.model.features.rename_max_bytes.ok_or(Error::Unsupported("renaming"))?;
+            if name.is_empty() || name.len() > max {
+                return Err(Error::InvalidValue(format!("the name must be 1 to {max} bytes")));
+            }
+            self.write_adv(kind::NAME, adv::set_request(kind::NAME, name.as_bytes()), |i| {
+                i.name.as_deref() == Some(name.as_str())
+            })
+            .await
+        })
+    }
+
+    fn set_volume_balance(&self, balance: u8) -> BoxFuture<'_, Result<()>> {
+        Box::pin(async move {
+            if !self.model.features.volume_balance {
+                return Err(Error::Unsupported("volume balance"));
+            }
+            if balance > 100 {
+                return Err(Error::InvalidValue(format!("balance {balance} outside 0..=100")));
+            }
+            self.write_adv(kind::VOLUME_BALANCE, adv::set_request(kind::VOLUME_BALANCE, &[balance]), |i| {
+                i.volume_balance == Some(balance)
+            })
+            .await
+        })
+    }
+
     fn set_gesture(&self, slot: GestureSlot, function: GestureFunction) -> BoxFuture<'_, Result<()>> {
         Box::pin(async move {
             let f = &self.model.features;

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- QBuds app icon: a "Q" next to one stem earbud. -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#1a1a1a"/>
+  <!-- Q: oval ring with a tail crossing it -->
+  <ellipse cx="90" cy="124" rx="44" ry="49" fill="none" stroke="#ff7a1a" stroke-width="24"/>
+  <path d="M104 146 L142 190" stroke="#ff7a1a" stroke-width="24" stroke-linecap="round"/>
+  <!-- earbud: ear tip, head, stem, grille -->
+  <g fill="#f1ece2">
+    <ellipse cx="166" cy="86" rx="12" ry="15" transform="rotate(-40 166 86)"/>
+    <ellipse cx="190" cy="98" rx="32" ry="30"/>
+    <rect x="196" y="106" width="25" height="100" rx="12.5"/>
+  </g>
+  <circle cx="200" cy="90" r="7" fill="#1a1a1a" opacity="0.22"/>
+</svg>

@@ -21,6 +21,7 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 ksni = { version = "0.3.7", default-features = false, features = ["async-io", "blocking"] }
 qbuds-bluez.workspace = true
+resvg = "0.46"
 
 [lints]
 workspace = true

@@ -5492,6 +5492,7 @@ dependencies = [
  "ksni",
  "qbuds-bluez",
  "qbuds-core",
+ "resvg 0.46.0",
  "tokio",
  "tracing",
  "tracing-subscriber",

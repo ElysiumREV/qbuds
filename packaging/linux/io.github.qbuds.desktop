@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=QBuds
+GenericName=Earbuds Controller
+Comment=Control QCY earbuds: noise cancelling, EQ, touch controls
+Exec=qbuds-gui
+Icon=io.github.qbuds
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=QCY;earbuds;headphones;bluetooth;ANC;equalizer;
+StartupWMClass=io.github.qbuds

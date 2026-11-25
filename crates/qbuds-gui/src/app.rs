@@ -2,6 +2,7 @@
 
 use gpui_kit::assets::IconName as Ic;
 use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
@@ -35,6 +36,8 @@ pub struct QBuds {
     state: Option<DeviceState>,
     model: Option<&'static Model>,
     eq_sliders: Vec<Entity<SliderState>>,
+    name_input: Entity<InputState>,
+    balance: Entity<SliderState>,
     gestures: Vec<GestureControl>,
     _subscriptions: Vec<Subscription>,
 }
@@ -64,12 +67,25 @@ impl QBuds {
                 s
             })
             .collect();
+        let name_input = cx.new(|cx| InputState::new(window, cx).placeholder("Earbuds name"));
+        subscriptions.push(cx.subscribe_in(&name_input, window, |this: &mut Self, _, ev: &InputEvent, _, cx| {
+            if let InputEvent::PressEnter { .. } = ev {
+                this.send_name(cx);
+            }
+        }));
+        let balance = cx.new(|_| SliderState::new().min(0.).max(100.).step(1.).default_value(50.));
+        subscriptions.push(cx.subscribe_in(&balance, window, |this: &mut Self, _, ev: &SliderEvent, _, cx| match ev {
+            SliderEvent::Change(_) => cx.notify(),
+            SliderEvent::Release(_) => this.send_balance(cx),
+        }));
         let mut this = QBuds {
             tx,
             conn: Conn::Searching,
             state: None,
             model: None,
             eq_sliders,
+            name_input,
+            balance,
             gestures: Vec::new(),
             _subscriptions: subscriptions,
         };
@@ -111,6 +127,16 @@ impl QBuds {
                     for (slider, gain) in self.eq_sliders.iter().zip(eq.gains) {
                         slider.update(cx, |s, cx| s.set_value(gain as f32, window, cx));
                     }
+                }
+                if (old.as_ref().and_then(|s| s.name.clone()) != state.name || old.is_none())
+                    && let Some(name) = state.name.clone()
+                {
+                    self.name_input.update(cx, |s, cx| s.set_value(name, window, cx));
+                }
+                if (old.as_ref().and_then(|s| s.volume_balance) != state.volume_balance || old.is_none())
+                    && let Some(b) = state.volume_balance
+                {
+                    self.balance.update(cx, |s, cx| s.set_value(b as f32, window, cx));
                 }
                 for g in &self.gestures {
                     let new = state.gesture(g.slot);
@@ -178,6 +204,28 @@ impl QBuds {
             eq.gains = gains;
         }
         self.send(Cmd::SetEq(EqSetting::Custom(gains)));
+        cx.notify();
+    }
+
+    fn send_name(&mut self, cx: &mut Context<Self>) {
+        let name = self.name_input.read(cx).value().trim().to_string();
+        let current = self.state.as_ref().and_then(|s| s.name.clone());
+        if name.is_empty() || current.as_deref() == Some(name.as_str()) {
+            return;
+        }
+        self.send(Cmd::SetName(name));
+        cx.notify();
+    }
+
+    fn send_balance(&mut self, cx: &mut Context<Self>) {
+        let value = self.balance.read(cx).value().start().round().clamp(0., 100.) as u8;
+        if let Some(s) = &mut self.state {
+            if s.volume_balance == Some(value) {
+                return;
+            }
+            s.volume_balance = Some(value);
+        }
+        self.send(Cmd::SetBalance(value));
         cx.notify();
     }
 
@@ -401,6 +449,94 @@ impl QBuds {
         section("Modes", cx).children(rows).into_any_element()
     }
 
+    fn render_device(&self, model: &Model, state: &DeviceState, cx: &mut Context<Self>) -> AnyElement {
+        let f = &model.features;
+        let can_rename = f.rename_max_bytes.is_some() && state.name.is_some();
+        let balance = state.volume_balance.filter(|_| f.volume_balance);
+        if !can_rename && balance.is_none() {
+            return div().into_any_element();
+        }
+        let muted = cx.theme().muted_foreground;
+        let mut section = section("Earbuds", cx);
+        if can_rename {
+            section = section.child(
+                v_flex()
+                    .gap_2()
+                    .child(div().text_sm().font_medium().child("Name"))
+                    .child(
+                        h_flex().gap_2().child(div().flex_1().child(Input::new(&self.name_input))).child(
+                            Button::new("rename")
+                                .outline()
+                                .label("Rename")
+                                .on_click(cx.listener(|this, _, _, cx| this.send_name(cx))),
+                        ),
+                    )
+                    .child(div().text_xs().text_color(muted).child(
+                        "Shown when pairing. Both earbuds must be out of the case; devices that \
+                         already know them may keep the old name until they pair again.",
+                    )),
+            );
+        }
+        if balance.is_some() {
+            let value = self.balance.read(cx).value().start().round() as i32;
+            let label = match value {
+                50 => "Centre".to_string(),
+                v if v < 50 => format!("Left +{}", 50 - v),
+                v => format!("Right +{}", v - 50),
+            };
+            section = section.child(
+                v_flex()
+                    .gap_2()
+                    .pt_2()
+                    .child(
+                        h_flex()
+                            .justify_between()
+                            .child(div().text_sm().font_medium().child("Balance"))
+                            .child(div().text_xs().text_color(muted).child(label)),
+                    )
+                    .child(
+                        h_flex()
+                            .gap_3()
+                            .child(div().text_xs().text_color(muted).child("L"))
+                            .child(div().flex_1().child(Slider::new(&self.balance)))
+                            .child(div().text_xs().text_color(muted).child("R")),
+                    ),
+            );
+        }
+        section.into_any_element()
+    }
+
+    fn render_app_settings(&self, cx: &mut Context<Self>) -> AnyElement {
+        if !crate::autostart::supported() {
+            return div().into_any_element();
+        }
+        let muted = cx.theme().muted_foreground;
+        section("App", cx)
+            .child(
+                h_flex()
+                    .gap_3()
+                    .py_1()
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .child(div().text_sm().font_medium().child("Start with the system"))
+                            .child(div().text_xs().text_color(muted).child("Opens QBuds in the tray when you log in.")),
+                    )
+                    .child(Switch::new("autostart").checked(crate::autostart::enabled()).on_click(cx.listener(
+                        |_, on: &bool, window, cx| {
+                            if let Err(e) = crate::autostart::set(*on) {
+                                window.push_notification(
+                                    Notification::error(format!("Could not change autostart: {e}")),
+                                    cx,
+                                );
+                            }
+                            cx.notify();
+                        },
+                    ))),
+            )
+            .into_any_element()
+    }
+
     fn render_gestures(&self, model: &Model, state: &DeviceState, cx: &mut Context<Self>) -> AnyElement {
         let f = &model.features;
         if f.gesture_slots.is_empty() && f.fixed_gesture_slots.is_empty() {
@@ -566,7 +702,9 @@ impl Render for QBuds {
                     .child(self.render_noise(model, &state, cx))
                     .child(self.render_eq(model, &state, cx))
                     .child(self.render_toggles(model, &state, cx))
-                    .child(self.render_gestures(model, &state, cx)),
+                    .child(self.render_gestures(model, &state, cx))
+                    .child(self.render_device(model, &state, cx))
+                    .child(self.render_app_settings(cx)),
             ),
         )
         .child(self.render_footer(demo, cx))

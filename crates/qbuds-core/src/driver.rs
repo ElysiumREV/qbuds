@@ -25,6 +25,10 @@ pub trait Driver: Send + Sync {
     fn set_eq(&self, eq: EqSetting) -> BoxFuture<'_, Result<()>>;
     fn set_toggle(&self, toggle: Toggle, on: bool) -> BoxFuture<'_, Result<()>>;
     fn set_gesture(&self, slot: GestureSlot, function: GestureFunction) -> BoxFuture<'_, Result<()>>;
+    /// Rename the earbuds (the Bluetooth name shown when pairing). Needs both buds out of the case.
+    fn set_name(&self, name: &str) -> BoxFuture<'_, Result<()>>;
+    /// Left/right volume balance, 0..=100 with 50 = centre.
+    fn set_volume_balance(&self, balance: u8) -> BoxFuture<'_, Result<()>>;
 
     /// Unsolicited device events.
     fn subscribe(&self) -> broadcast::Receiver<DeviceEvent>;

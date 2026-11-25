@@ -54,6 +54,13 @@ enum Command {
     Sleep { state: OnOff },
     /// In-ear detection (only on models with a wear sensor).
     InEar { state: OnOff },
+    /// Rename the earbuds (both buds must be out of the case). Re-pair to see the new name.
+    Rename { name: String },
+    /// Left/right volume balance: 0 = left only, 50 = centre, 100 = right only.
+    Balance {
+        #[arg(value_parser = clap::value_parser!(u8).range(0..=100))]
+        value: u8,
+    },
     /// Change what a touch gesture does.
     Gesture { side: SideArg, action: ActionArg, function: FunctionArg },
     /// Print device events and live changes (battery, noise mode) until Ctrl+C.
@@ -305,6 +312,14 @@ async fn run(driver: &dyn Driver, cmd: Command) -> Result<()> {
         Command::Game { state } => set_toggle(driver, Toggle::GameMode, state).await?,
         Command::Sleep { state } => set_toggle(driver, Toggle::Sleep, state).await?,
         Command::InEar { state } => set_toggle(driver, Toggle::InEarDetection, state).await?,
+        Command::Rename { name } => {
+            driver.set_name(&name).await?;
+            println!("Name: {}", name.trim());
+        }
+        Command::Balance { value } => {
+            driver.set_volume_balance(value).await?;
+            println!("Balance: {value} (50 = centre)");
+        }
         Command::Gesture { side, action, function } => {
             let slot = GestureSlot::new(
                 match side {

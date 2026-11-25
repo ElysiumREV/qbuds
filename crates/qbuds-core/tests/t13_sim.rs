@@ -155,3 +155,25 @@ async fn session_refuses_destructive_opcodes() {
 fn identifies_models() {
     assert_eq!(identify(sim::VENDOR_ID).model(), Some(&T13_ANC));
 }
+
+#[tokio::test(start_paused = true)]
+async fn rename() {
+    let (dev, sim) = t13().await;
+    dev.set_name("  My Buds  ").await.unwrap();
+    assert_eq!(sim.state().name, "My Buds");
+    assert_eq!(dev.refresh().await.unwrap().name.as_deref(), Some("My Buds"));
+    // Empty and over-long names never reach the device.
+    assert!(matches!(dev.set_name(" ").await, Err(Error::InvalidValue(_))));
+    assert!(matches!(dev.set_name(&"x".repeat(33)).await, Err(Error::InvalidValue(_))));
+    assert_eq!(sim.state().name, "My Buds");
+}
+
+#[tokio::test(start_paused = true)]
+async fn volume_balance() {
+    let (dev, sim) = t13().await;
+    dev.set_volume_balance(30).await.unwrap();
+    assert_eq!(sim.state().volume_balance, 30);
+    assert_eq!(dev.refresh().await.unwrap().volume_balance, Some(30));
+    assert!(matches!(dev.set_volume_balance(101).await, Err(Error::InvalidValue(_))));
+    assert_eq!(sim.state().volume_balance, 30);
+}

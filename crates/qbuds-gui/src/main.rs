@@ -4,6 +4,7 @@
 
 mod app;
 mod assets;
+mod autostart;
 mod backend;
 mod hub;
 mod theme;

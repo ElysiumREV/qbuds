@@ -38,6 +38,10 @@ pub struct Features {
     /// Slots shown but fixed in firmware (e.g. T13 long press).
     pub fixed_gesture_slots: &'static [GestureSlot],
     pub gesture_functions: &'static [GestureFunction],
+    /// Longest name the earbuds accept, in UTF-8 bytes; `None` if they cannot be renamed.
+    pub rename_max_bytes: Option<usize>,
+    /// Left/right volume balance (0..=100, 50 = centre).
+    pub volume_balance: bool,
 }
 
 impl Features {
@@ -98,6 +102,9 @@ pub static T13_ANC: Model = Model {
         gesture_slots: TAPS_1_2_3,
         fixed_gesture_slots: LONG_PRESS,
         gesture_functions: JIELI_FUNCTIONS,
+        // The official app allows 32 bytes by default.
+        rename_max_bytes: Some(32),
+        volume_balance: true,
     },
 };
 
@@ -116,6 +123,8 @@ pub static GENERIC_JIELI_CLASSIC: Model = Model {
         gesture_slots: TAPS_1_2_3,
         fixed_gesture_slots: LONG_PRESS,
         gesture_functions: JIELI_FUNCTIONS,
+        rename_max_bytes: Some(32),
+        volume_balance: true,
     },
 };
 

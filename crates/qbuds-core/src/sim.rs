@@ -203,6 +203,7 @@ fn handle(s: &mut SimState, op: u8, p: &[u8]) -> (u8, Vec<u8>) {
                 kind::SLEEP => s.sleep = d[0],
                 kind::IN_EAR => s.in_ear = d[0],
                 kind::VOLUME_BALANCE => s.volume_balance = d[0],
+                kind::NAME => s.name = String::from_utf8_lossy(d).into_owned(),
                 kind::GESTURES if d.len() == 3 => {
                     if let Some(g) = s.gestures.iter_mut().find(|g| g[0] == d[0] && g[1] == d[1]) {
                         g[2] = d[2];

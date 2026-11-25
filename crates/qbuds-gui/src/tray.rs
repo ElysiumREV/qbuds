@@ -63,6 +63,34 @@ mod linux {
     struct Item {
         info: TrayInfo,
         actions: UnboundedSender<TrayAction>,
+        icon: Vec<ksni::Icon>,
+    }
+
+    const TRAY_SVG: &[u8] = include_bytes!("../../../assets/icons/qbuds-tray.svg");
+
+    /// The tray icon at the sizes panels ask for, as ARGB32 (network byte order) pixmaps.
+    fn render_icon() -> Vec<ksni::Icon> {
+        use resvg::{tiny_skia, usvg};
+        let Ok(tree) = usvg::Tree::from_data(TRAY_SVG, &usvg::Options::default()) else {
+            return Vec::new();
+        };
+        [16u32, 22, 24, 32, 48, 64]
+            .into_iter()
+            .filter_map(|size| {
+                let mut pixmap = tiny_skia::Pixmap::new(size, size)?;
+                let scale = size as f32 / tree.size().width().max(tree.size().height());
+                resvg::render(&tree, tiny_skia::Transform::from_scale(scale, scale), &mut pixmap.as_mut());
+                let data = pixmap
+                    .pixels()
+                    .iter()
+                    .flat_map(|p| {
+                        let c = p.demultiply();
+                        [c.alpha(), c.red(), c.green(), c.blue()]
+                    })
+                    .collect();
+                Some(ksni::Icon { width: size as i32, height: size as i32, data })
+            })
+            .collect()
     }
 
     impl ksni::Tray for Item {
@@ -75,7 +103,12 @@ mod linux {
         }
 
         fn icon_name(&self) -> String {
-            "audio-headphones".into()
+            // Only if our own icon failed to render.
+            if self.icon.is_empty() { "audio-headphones".into() } else { String::new() }
+        }
+
+        fn icon_pixmap(&self) -> Vec<ksni::Icon> {
+            self.icon.clone()
         }
 
         fn tool_tip(&self) -> ToolTip {
@@ -151,7 +184,7 @@ mod linux {
                 .spawn(move || {
                     // ksni's blocking API runs its own async-io executor; it must not use Tokio,
                     // which would switch zbus (shared with GPUI) to Tokio mode.
-                    let item = Item { info: TrayInfo::default(), actions };
+                    let item = Item { info: TrayInfo::default(), actions, icon: render_icon() };
                     let handle = match item.spawn() {
                         Ok(h) => h,
                         Err(e) => {

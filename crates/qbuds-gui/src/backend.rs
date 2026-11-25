@@ -28,6 +28,8 @@ pub enum Cmd {
     SetEq(EqSetting),
     SetToggle(Toggle, bool),
     SetGesture(GestureSlot, GestureFunction),
+    SetName(String),
+    SetBalance(u8),
     /// Release the link if we opened it, then stop.
     Quit(oneshot::Sender<()>),
 }
@@ -178,6 +180,8 @@ impl Worker {
             Cmd::SetEq(eq) => driver.set_eq(eq).await,
             Cmd::SetToggle(t, on) => driver.set_toggle(t, on).await,
             Cmd::SetGesture(slot, f) => driver.set_gesture(slot, f).await,
+            Cmd::SetName(name) => driver.set_name(&name).await,
+            Cmd::SetBalance(v) => driver.set_volume_balance(v).await,
             Cmd::Quit(_) => unreachable!("handled by run"),
         };
         if let Err(e) = result {
