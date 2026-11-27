@@ -152,10 +152,7 @@ impl Transport for SimTransport {
             for p in packets {
                 let Packet::Command { opcode, sn, payload, .. } = p else { continue };
                 let reply = handle(&mut inner.state.lock().unwrap(), opcode, &payload);
-                let swallow = inner
-                    .drop_replies
-                    .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
-                    .is_ok();
+                let swallow = take_one(&inner.drop_replies);
                 if swallow {
                     continue;
                 }
@@ -267,4 +264,16 @@ fn eq_payload(s: &SimState) -> Vec<u8> {
     let mut out = vec![0xFF, 12, 4, s.eq_mode];
     out.extend(gains.iter().map(|&g| g as u8));
     out
+}
+
+/// Decrement `n` unless it is zero; true if it was decremented.
+fn take_one(n: &std::sync::atomic::AtomicUsize) -> bool {
+    let mut cur = n.load(Ordering::SeqCst);
+    while cur > 0 {
+        match n.compare_exchange_weak(cur, cur - 1, Ordering::SeqCst, Ordering::SeqCst) {
+            Ok(_) => return true,
+            Err(actual) => cur = actual,
+        }
+    }
+    false
 }
