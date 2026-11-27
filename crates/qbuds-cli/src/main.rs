@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Parser, Subcommand, ValueEnum};
-use qbuds_bluez::{Bluez, BtAddress, Found};
+use qbuds_ble::{Ble, BtAddress, Found};
 use qbuds_core::model::{Identified, Model, T13_ANC};
 use qbuds_core::{
     Battery, DeviceEvent, DeviceState, Driver, EqSetting, GestureFunction, GestureSlot, Level, NoiseMode,
@@ -174,17 +174,18 @@ async fn main() -> Result<()> {
         };
     }
 
-    let bluez = Bluez::new().await.context("cannot reach BlueZ (is bluetoothd running?)")?;
+    let ble =
+        Ble::new().await.context("cannot reach Bluetooth (is it on? on Linux: is bluetoothd running?)")?;
     match cli.command {
-        Command::Scan { seconds } => scan(&bluez, Duration::from_secs(seconds)).await,
+        Command::Scan { seconds } => scan(&ble, Duration::from_secs(seconds)).await,
         Command::Release => {
-            let found = find(&bluez, cli.device).await?;
-            bluez.release(found.address).await?;
+            let found = find(&ble, cli.device).await?;
+            ble.release(found.address).await?;
             println!("Released {}. The phone app can connect now.", found.address);
             Ok(())
         }
         cmd => {
-            let found = find(&bluez, cli.device).await?;
+            let found = find(&ble, cli.device).await?;
             let model = match found.identified {
                 Identified::Known(m) => m,
                 Identified::Generic(m) => {
@@ -204,13 +205,13 @@ async fn main() -> Result<()> {
                     vendor(&found)
                 ),
             };
-            let link = bluez.open(found.address).await?;
+            let link = ble.open(found.address).await?;
             let result = match qbuds_core::connect(model, link).await {
                 Ok(driver) => run(driver.as_ref(), cmd).await,
                 Err(e) => Err(e.into()),
             };
             if !found.connected && !cli.keep {
-                if let Err(e) = bluez.release(found.address).await {
+                if let Err(e) = ble.release(found.address).await {
                     eprintln!("warning: could not release the BLE link: {e}");
                 }
             }
@@ -220,9 +221,9 @@ async fn main() -> Result<()> {
 }
 
 /// Pick the earbuds to talk to: `--device`, else the best known one, else scan a few seconds.
-async fn find(bluez: &Bluez, device: Option<BtAddress>) -> Result<Found> {
+async fn find(ble: &Ble, device: Option<BtAddress>) -> Result<Found> {
     if device.is_none() {
-        let known = bluez.scan(Duration::ZERO).await?;
+        let known = ble.scan(Duration::ZERO).await?;
         if known.len() > 1 {
             eprintln!(
                 "{} QCY devices found, using {}. Pick one with --device.",
@@ -231,7 +232,7 @@ async fn find(bluez: &Bluez, device: Option<BtAddress>) -> Result<Found> {
             );
         }
     }
-    bluez.find(device, Duration::from_secs(10)).await?.ok_or_else(|| match device {
+    ble.find(device, Duration::from_secs(10)).await?.ok_or_else(|| match device {
         Some(addr) => anyhow!("{addr} was not found. Run `qbuds scan` to see what the adapter finds."),
         None => anyhow!(
             "no QCY earbuds found. Close the phone app, take both earbuds out of the case and try again."
@@ -239,11 +240,11 @@ async fn find(bluez: &Bluez, device: Option<BtAddress>) -> Result<Found> {
     })
 }
 
-async fn scan(bluez: &Bluez, duration: Duration) -> Result<()> {
+async fn scan(ble: &Ble, duration: Duration) -> Result<()> {
     if !duration.is_zero() {
         eprintln!("Scanning for {} s…", duration.as_secs());
     }
-    let list = bluez.scan(duration).await?;
+    let list = ble.scan(duration).await?;
     if list.is_empty() {
         println!("No QCY earbuds found.");
     }

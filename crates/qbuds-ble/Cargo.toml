@@ -1,0 +1,26 @@
+[package]
+name = "qbuds-ble"
+description = "Bluetooth LE transport for QBuds: BlueZ on Linux, btleplug (WinRT) elsewhere"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+qbuds-proto.workspace = true
+qbuds-core.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+qbuds-bluez.workspace = true
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+thiserror.workspace = true
+tracing = "0.1"
+tokio = { version = "1", features = ["sync", "time", "rt", "macros"] }
+futures-util = "0.3"
+btleplug = "0.13.5"
+uuid = "1"
+
+[lints]
+workspace = true

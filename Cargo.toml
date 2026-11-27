@@ -13,6 +13,7 @@ rust-version = "1.85"
 qbuds-proto = { path = "crates/qbuds-proto" }
 qbuds-core = { path = "crates/qbuds-core" }
 qbuds-bluez = { path = "crates/qbuds-bluez" }
+qbuds-ble = { path = "crates/qbuds-ble" }
 thiserror = "2"
 
 [workspace.lints.rust]

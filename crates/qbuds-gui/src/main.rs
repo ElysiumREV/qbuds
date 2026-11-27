@@ -2,6 +2,9 @@
 //!
 //! `qbuds-gui --demo` runs against a simulated QCY T13 ANC, no hardware needed.
 
+// No console window behind the app in Windows release builds.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod app;
 mod assets;
 mod autostart;

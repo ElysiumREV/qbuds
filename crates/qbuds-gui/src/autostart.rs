@@ -1,4 +1,5 @@
-//! "Start with the system": an XDG autostart entry that opens QBuds in the tray at login.
+//! "Start with the system": opens QBuds in the tray at login. Linux: an XDG autostart entry.
+//! Windows: a value under `HKCU\…\CurrentVersion\Run`.
 
 #[cfg(target_os = "linux")]
 mod imp {
@@ -40,7 +41,39 @@ mod imp {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
+mod imp {
+    use winreg::RegKey;
+    use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE};
+
+    const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+    const NAME: &str = "QBuds";
+
+    pub fn supported() -> bool {
+        true
+    }
+
+    pub fn enabled() -> bool {
+        RegKey::predef(HKEY_CURRENT_USER)
+            .open_subkey_with_flags(RUN, KEY_READ)
+            .and_then(|k| k.get_value::<String, _>(NAME))
+            .is_ok()
+    }
+
+    pub fn set(on: bool) -> std::io::Result<()> {
+        let (key, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey_with_flags(RUN, KEY_SET_VALUE)?;
+        if !on {
+            return match key.delete_value(NAME) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                r => r,
+            };
+        }
+        let exe = std::env::current_exe()?;
+        key.set_value(NAME, &format!("\"{}\" --hidden", exe.display()))
+    }
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
 mod imp {
     pub fn supported() -> bool {
         false

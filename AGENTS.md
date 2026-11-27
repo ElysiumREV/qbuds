@@ -5,13 +5,14 @@ Notes for AI agents and contributors working on QBuds.
 ## What this is
 
 An unofficial desktop controller for QCY earbuds (first target: QCY T13 ANC), written in Rust.
-Linux first (BlueZ), Windows next. GPL-3.0-or-later.
+Linux (BlueZ) and Windows (WinRT via btleplug, not yet tested on hardware). GPL-3.0-or-later.
 
 | Crate | Role |
 |-------|------|
 | `qbuds-proto` | Wire formats only (RCSP framing, ADV/SysInfo payloads, QCY advertisement). No I/O. |
 | `qbuds-core` | Model registry (`model.rs`), chip-family drivers (`jieli/`), simulator (`sim.rs`). Platform independent. |
-| `qbuds-bluez` | Linux transport: scan, connect, GATT link. |
+| `qbuds-ble` | Transport facade used by the CLI and GUI: re-exports `qbuds-bluez` on Linux, its own btleplug backend (`btle.rs`) elsewhere. Keep both backends' APIs identical. |
+| `qbuds-bluez` | Linux transport: scan, connect, GATT link. Empty on other platforms. |
 | `qbuds-cli` | The `qbuds` command. |
 | `qbuds-gui` | Desktop app: `backend.rs` (Tokio worker owning the driver), `hub.rs` (app-wide state, outlives the window), `app.rs` (window view), `tray.rs` (tray icon), `theme.rs`, `assets.rs`. |
 
@@ -30,7 +31,10 @@ cargo run -p qbuds-cli -- --demo status
 Use `--demo` for anything that does not need real hardware.
 
 CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-targets` and
-`cargo test` with warnings as errors; run them before pushing.
+`cargo test` with warnings as errors, on Linux and Windows; run them before pushing. Check the
+Windows build locally with `rustup target add x86_64-pc-windows-msvc` and
+`cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc` (no linking needed).
+Running the workflow by hand also uploads Windows executables.
 
 ## Hard rules
 
@@ -70,6 +74,8 @@ CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-ta
 - The tray can be exercised without clicking: `busctl --user` on the item's `Activate` and on
   `/MenuBar` `com.canonical.dbusmenu` `Event <id> clicked`.
 - Killing it from a script: `pkill -x qbuds-gui` (not `-f`).
+- Windows tray: `tray-icon`, created on the UI thread (it lives on GPUI's message loop); its
+  event handlers forward to the same `TrayAction` channel. Autostart uses `HKCU\…\Run`.
 
 ## Adding a model
 

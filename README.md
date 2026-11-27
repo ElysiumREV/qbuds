@@ -5,7 +5,7 @@ from your computer, no phone needed.
 
 > **Status:** early development. The protocol is reverse-engineered and verified on hardware. The
 > desktop app (Rust + [GPUI](https://www.gpui.rs/)) and the `qbuds` command-line tool work on
-> Linux. Windows is next.
+> Linux. Windows support builds and is waiting for its first test on real earbuds.
 
 ## Supported devices
 
@@ -22,15 +22,17 @@ Support for more QCY models is planned through per-model drivers.
 - Equalizer: 6 built-in presets and a 10-band custom EQ
 - Game (low-latency) mode, sleep mode, in-ear detection
 - Touch gestures (single / double / triple tap per bud)
+- Device name and left/right volume balance
 
 ## Before you start
 
-- Linux with BlueZ. Pair the earbuds with your computer as usual.
+- Linux with BlueZ, or Windows 10/11 with Bluetooth LE. Pair the earbuds with your computer as
+  usual.
 - Close the QCY phone app: the earbuds accept only one controller at a time.
 - Take **both** earbuds out of the case to connect. Once connected you can put one back: every
   setting keeps working except noise control, which the earbuds only change with both buds out.
 
-## Desktop app (Linux)
+## Desktop app
 
 ```sh
 cargo run --release -p qbuds-gui           # real earbuds
@@ -44,12 +46,16 @@ take it; closing the window does the same. Audio is never interrupted.
 With a system tray (KDE, Waybar, GNOME with the AppIndicator extension…) QBuds lives there: the
 icon shows the battery, its menu switches noise control, and clicking it opens or closes the
 window. Closing the window keeps QBuds in the tray; quit from the tray menu. `--hidden` starts it
-in the tray only (handy for autostart).
+in the tray only (handy for autostart). On Windows the icon sits in the notification area.
+
+**Windows (untested on hardware):** build on Windows with `cargo build --release -p qbuds-gui`,
+or run the CI workflow by hand on GitHub ("Run workflow") and download the `qbuds-windows`
+artifact. Reports welcome.
 
 The app follows the system light/dark setting. `QBUDS_THEME=light` or `QBUDS_THEME=dark` forces
 one.
 
-## Command line (Linux)
+## Command line
 
 ```sh
 cargo run --release -p qbuds-cli -- status        # or build and use target/release/qbuds
@@ -76,7 +82,8 @@ Audio is never interrupted.
 |-------|---------|
 | `qbuds-proto` | Wire formats (RCSP framing, ADV/SysInfo payloads, QCY advertisement). No I/O. |
 | `qbuds-core` | Model registry, chip-family drivers, simulator. Platform independent. |
-| `qbuds-bluez` | Linux Bluetooth transport (BlueZ). |
+| `qbuds-ble` | Bluetooth LE transport, one API: BlueZ on Linux, btleplug (WinRT) on Windows. |
+| `qbuds-bluez` | The BlueZ backend (Linux only). |
 | `qbuds-cli` | The `qbuds` command. |
 | `qbuds-gui` | The desktop app (GPUI via gpui-kit). |
 

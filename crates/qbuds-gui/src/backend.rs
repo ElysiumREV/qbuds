@@ -96,8 +96,7 @@ struct Worker {
     /// Where to search again; `None` while connected or released.
     retry_at: Option<Instant>,
     poll_failures: u32,
-    #[cfg(target_os = "linux")]
-    linux: linux::Linux,
+    ble: ble::Bluetooth,
     _sim: Option<qbuds_core::sim::SimHandle>,
 }
 
@@ -111,8 +110,7 @@ impl Worker {
             state: DeviceState::default(),
             retry_at: Some(Instant::now()),
             poll_failures: 0,
-            #[cfg(target_os = "linux")]
-            linux: linux::Linux::default(),
+            ble: ble::Bluetooth::default(),
             _sim: None,
         }
     }
@@ -220,9 +218,8 @@ impl Worker {
         Ok((driver, model.name.into()))
     }
 
-    #[cfg(target_os = "linux")]
     async fn open_real(&mut self) -> Result<(Box<dyn Driver>, String), String> {
-        let found = self.linux.find().await?;
+        let found = self.ble.find().await?;
         let model = match found.identified {
             Identified::Known(m) | Identified::Generic(m) => m,
             Identified::UnsupportedFamily(_) | Identified::Unknown => {
@@ -234,19 +231,14 @@ impl Worker {
         };
         let name = found.name.clone().unwrap_or_else(|| model.name.into());
         self.send(Update::Conn(Conn::Connecting { name: name.clone() }));
-        let link = self.linux.open(&found).await?;
+        let link = self.ble.open(&found).await?;
         match qbuds_core::connect(model, link).await {
             Ok(d) => Ok((d, name)),
             Err(e) => {
-                self.linux.release(false).await;
+                self.ble.release(false).await;
                 Err(format!("Could not talk to the earbuds: {e}"))
             }
         }
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    async fn open_real(&mut self) -> Result<(Box<dyn Driver>, String), String> {
-        Err("Bluetooth is not supported on this platform yet. Try --demo.".into())
     }
 
     async fn refresh(&mut self) {
@@ -312,15 +304,13 @@ impl Worker {
         self.driver = None;
         self.events = None;
         self._sim = None;
-        #[cfg(target_os = "linux")]
         if !self.demo {
             match link {
-                OnDrop::No => self.linux.forget(),
-                OnDrop::IfOpened => self.linux.release(false).await,
-                OnDrop::Always => self.linux.release(true).await,
+                OnDrop::No => self.ble.forget(),
+                OnDrop::IfOpened => self.ble.release(false).await,
+                OnDrop::Always => self.ble.release(true).await,
             }
         }
-        let _ = link;
     }
 }
 
@@ -346,34 +336,33 @@ async fn next_event(events: &mut Option<broadcast::Receiver<DeviceEvent>>) -> Op
     }
 }
 
-#[cfg(target_os = "linux")]
-mod linux {
+mod ble {
     use std::time::Duration;
 
-    use qbuds_bluez::{Bluez, BtAddress, Found};
+    use qbuds_ble::{Ble, BtAddress, Found};
     use qbuds_core::transport::Link;
 
     const SCAN_FOR: Duration = Duration::from_secs(10);
 
     #[derive(Default)]
-    pub struct Linux {
-        bluez: Option<Bluez>,
+    pub struct Bluetooth {
+        ble: Option<Ble>,
         /// The current link, and whether qbuds opened it.
         current: Option<(BtAddress, bool)>,
     }
 
-    impl Linux {
-        async fn bluez(&mut self) -> Result<&Bluez, String> {
-            if self.bluez.is_none() {
-                let b = Bluez::new().await.map_err(|e| format!("Bluetooth is not available: {e}"))?;
-                self.bluez = Some(b);
+    impl Bluetooth {
+        async fn ble(&mut self) -> Result<&Ble, String> {
+            if self.ble.is_none() {
+                let b = Ble::new().await.map_err(|e| format!("Bluetooth is not available: {e}"))?;
+                self.ble = Some(b);
             }
-            Ok(self.bluez.as_ref().expect("just set"))
+            Ok(self.ble.as_ref().expect("just set"))
         }
 
         pub async fn find(&mut self) -> Result<Found, String> {
-            let bluez = self.bluez().await?;
-            match bluez.find(None, SCAN_FOR).await {
+            let ble = self.ble().await?;
+            match ble.find(None, SCAN_FOR).await {
                 Ok(Some(f)) => Ok(f),
                 Ok(None) => Err("No QCY earbuds found. Close the QCY phone app and take both earbuds \
                                  out of the case."
@@ -383,8 +372,8 @@ mod linux {
         }
 
         pub async fn open(&mut self, found: &Found) -> Result<Link, String> {
-            let bluez = self.bluez().await?;
-            let link = bluez
+            let ble = self.ble().await?;
+            let link = ble
                 .open(found.address)
                 .await
                 .map_err(|e| format!("Could not connect: {e}. Is the QCY phone app holding the earbuds?"))?;
@@ -402,7 +391,7 @@ mod linux {
             if !(force || opened) {
                 return;
             }
-            if let Some(b) = &self.bluez
+            if let Some(b) = &self.ble
                 && let Err(e) = b.release(addr).await
             {
                 tracing::warn!(%e, "could not release the BLE link");

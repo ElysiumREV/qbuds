@@ -14,7 +14,7 @@ path = "src/main.rs"
 [dependencies]
 qbuds-proto.workspace = true
 qbuds-core.workspace = true
-qbuds-bluez.workspace = true
+qbuds-ble.workspace = true
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "signal"] }
 clap = { version = "4.6.9", features = ["derive"] }
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

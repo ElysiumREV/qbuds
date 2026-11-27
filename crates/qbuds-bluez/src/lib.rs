@@ -4,6 +4,7 @@
 //!   already knows (a connected BLE device stops advertising, but BlueZ keeps its last data).
 //! * [`Bluez::open`] connects the BLE control channel and returns a [`Link`] for a driver.
 //! * [`Bluez::release`] drops the BLE link so the phone app can connect. Audio is unaffected.
+#![cfg(target_os = "linux")]
 
 use std::sync::Arc;
 use std::time::Duration;
