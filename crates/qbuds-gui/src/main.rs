@@ -54,7 +54,7 @@ fn main() {
         cx.observe(&hub, |_, cx| sync_tray(cx)).detach();
         cx.spawn(async move |cx| {
             while let Some(action) = actions.recv().await {
-                let _ = cx.update(|cx| on_tray_action(action, cx));
+                cx.update(|cx| on_tray_action(action, cx));
             }
         })
         .detach();

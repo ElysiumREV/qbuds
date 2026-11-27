@@ -5453,6 +5453,8 @@ name = "qbuds-bluez"
 version = "0.1.0"
 dependencies = [
  "bluer",
+ "dbus",
+ "dbus-tokio",
  "futures-util",
  "qbuds-core",
  "qbuds-proto",

@@ -15,6 +15,9 @@ tracing = "0.1"
 tokio = { version = "1", features = ["sync", "time", "rt", "macros"] }
 futures-util = "0.3"
 bluer = { version = "0.17.4", features = ["bluetoothd"] }
+# Already pulled in by bluer; used for the LE bearer fallback.
+dbus = "0.9.12"
+dbus-tokio = "0.7.6"
 
 [lints]
 workspace = true

@@ -15,7 +15,9 @@ QCY earbuds expose two addresses:
 On the T13 ANC the BLE control address only advertises while **both** buds are out of the case
 (tested 2026-11-25: right only, left only → nothing; both out → advertising within seconds, audio
 works with one bud either way). It also stops advertising while a phone holds the control link,
-and it can take more than 5 s to start advertising after the buds leave the case.
+and it can take more than 5 s to start advertising after the buds leave the case. It may also stop
+advertising after several idle minutes with nothing connected (seen 2026-11-27); a case cycle
+brings it back.
 
 A control link opened with both buds out **survives** putting one bud back in the case. EQ, game
 mode and the other settings still work then; noise mode does not: the earbuds accept the write,
@@ -92,7 +94,7 @@ Responses to `0xC1` are a list of `[len, type, data(len-1)]` entries.
 | Type | Mask bit | Field | Format | Status |
 |------|----------|-------|--------|--------|
 | 0 | `0x0001` | battery | 3 bytes L/R/case, bit7 = charging | read ✔ |
-| 1 | `0x0002` | device name | UTF-8 | read ✔ |
+| 1 | `0x0002` | device name | UTF-8, ≤ 32 bytes | **read + write ✔** (applies at once; BlueZ shows it after reconnecting) |
 | 2 | `0x0004` | gestures | triplets `(key, action, function)` | read ✔ |
 | 3 | `0x0008` | LED settings | pairs `(scene, effect)` | – |
 | 4 | `0x0010` | mic channel | u8 | – |
@@ -102,7 +104,7 @@ Responses to `0xC1` are a list of `[len, type, data(len-1)]` entries.
 | 9 | `0x0200` | language | ASCII (`JL00`) | read ✔ |
 | 10 | `0x0400` | sleep mode | `1` = on, `2` = off | **read + write ✔** |
 | 11 | `0x0800` | noise mode | see below | **read + write ✔** |
-| 12 | `0x1000` | volume balance | 0..100, 50 = centre | read ✔ |
+| 12 | `0x1000` | volume balance | 0..100: 0 = left only, 50 = centre, 100 = right only | **read + write ✔** |
 
 ### Noise mode (type 11)
 
@@ -217,5 +219,4 @@ is visible, and poll battery about every 60 s.
 
 ## Still to verify
 
-* Device name and volume balance writes (ADV types 1 and 12), which should be straightforward.
 * Other QCY models and chip families.

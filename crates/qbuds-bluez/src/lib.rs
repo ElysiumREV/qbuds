@@ -24,6 +24,8 @@ pub use bluer::Address as BtAddress;
 pub enum Error {
     #[error("Bluetooth: {0}")]
     Bluez(#[from] bluer::Error),
+    #[error("Bluetooth (LE): {0}")]
+    Dbus(#[from] dbus::Error),
     #[error("{0} does not expose the QCY control service")]
     NoControlService(Address),
 }
@@ -147,13 +149,13 @@ impl Bluez {
             let mut attempt = 0;
             loop {
                 attempt += 1;
-                match dev.connect().await {
+                match connect(&dev).await {
                     Ok(()) => break,
                     Err(e) if attempt < 3 => {
                         tracing::debug!(%e, attempt, "BLE connect failed, retrying");
                         tokio::time::sleep(Duration::from_millis(500)).await;
                     }
-                    Err(e) => return Err(e.into()),
+                    Err(e) => return Err(e),
                 }
             }
         }
@@ -211,5 +213,31 @@ impl Transport for BluezTransport {
             let req = CharacteristicWriteRequest { op_type: WriteOp::Command, ..Default::default() };
             self.write.write_ext(data, &req).await.map_err(|e| qbuds_core::Error::Transport(e.to_string()))
         })
+    }
+}
+
+/// Connect over LE. `Device1.Connect` lets BlueZ pick the bearer, and when it has also seen the
+/// address over BR/EDR it may try that and fail with `br-connection-*` (BlueZ 5.88). Then ask for
+/// the LE bearer explicitly (`org.bluez.Bearer.LE1`, BlueZ ≥ 5.81).
+async fn connect(dev: &bluer::Device) -> Result<()> {
+    match dev.connect().await {
+        Ok(()) => Ok(()),
+        Err(e) if e.message.contains("br-connection") => {
+            tracing::debug!(%e, "BlueZ tried BR/EDR; connecting the LE bearer");
+            let (resource, conn) = dbus_tokio::connection::new_system_sync()?;
+            let watch = tokio::spawn(async move {
+                let _ = resource.await;
+            });
+            let path = format!(
+                "/org/bluez/{}/dev_{}",
+                dev.adapter_name(),
+                dev.address().to_string().replace(':', "_")
+            );
+            let proxy = dbus::nonblock::Proxy::new("org.bluez", path, Duration::from_secs(30), conn);
+            let res: Result<(), dbus::Error> = proxy.method_call("org.bluez.Bearer.LE1", "Connect", ()).await;
+            watch.abort();
+            Ok(res?)
+        }
+        Err(e) => Err(e.into()),
     }
 }
