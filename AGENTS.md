@@ -29,6 +29,9 @@ cargo run -p qbuds-cli -- --demo status
 
 Use `--demo` for anything that does not need real hardware.
 
+CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-targets` and
+`cargo test` with warnings as errors; run them before pushing.
+
 ## Hard rules
 
 - **Never send destructive opcodes.** `0xC5`, `0xE7`, `0xD0`–`0xE6` (reset, reboot, OTA, erase)

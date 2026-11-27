@@ -94,7 +94,8 @@ fn open_main_window(cx: &mut App) {
         app_id: Some("io.github.qbuds".into()),
         ..Default::default()
     };
-    if let Err(e) = gpui_kit::open_window(options, cx, |window, cx| cx.new(|cx| QBuds::new(&hub, window, cx))) {
+    if let Err(e) = gpui_kit::open_window(options, cx, |window, cx| cx.new(|cx| QBuds::new(&hub, window, cx)))
+    {
         tracing::error!(%e, "could not open the window");
     }
 }
@@ -131,7 +132,9 @@ fn sync_tray(cx: &mut App) {
                 let b = &state.battery;
                 info.detail = [("L", b.left), ("R", b.right), ("Case", b.case)]
                     .iter()
-                    .filter_map(|(k, l)| l.map(|l: Level| format!("{k} {}%{}", l.percent, if l.charging { "⚡" } else { "" })))
+                    .filter_map(|(k, l)| {
+                        l.map(|l: Level| format!("{k} {}%{}", l.percent, if l.charging { "⚡" } else { "" }))
+                    })
                     .collect::<Vec<_>>()
                     .join("  ");
                 info.noise = state.noise_mode;

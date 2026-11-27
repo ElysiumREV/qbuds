@@ -68,16 +68,24 @@ impl QBuds {
             })
             .collect();
         let name_input = cx.new(|cx| InputState::new(window, cx).placeholder("Earbuds name"));
-        subscriptions.push(cx.subscribe_in(&name_input, window, |this: &mut Self, _, ev: &InputEvent, _, cx| {
-            if let InputEvent::PressEnter { .. } = ev {
-                this.send_name(cx);
-            }
-        }));
+        subscriptions.push(cx.subscribe_in(
+            &name_input,
+            window,
+            |this: &mut Self, _, ev: &InputEvent, _, cx| {
+                if let InputEvent::PressEnter { .. } = ev {
+                    this.send_name(cx);
+                }
+            },
+        ));
         let balance = cx.new(|_| SliderState::new().min(0.).max(100.).step(1.).default_value(50.));
-        subscriptions.push(cx.subscribe_in(&balance, window, |this: &mut Self, _, ev: &SliderEvent, _, cx| match ev {
-            SliderEvent::Change(_) => cx.notify(),
-            SliderEvent::Release(_) => this.send_balance(cx),
-        }));
+        subscriptions.push(cx.subscribe_in(
+            &balance,
+            window,
+            |this: &mut Self, _, ev: &SliderEvent, _, cx| match ev {
+                SliderEvent::Change(_) => cx.notify(),
+                SliderEvent::Release(_) => this.send_balance(cx),
+            },
+        ));
         let mut this = QBuds {
             tx,
             conn: Conn::Searching,
@@ -520,10 +528,15 @@ impl QBuds {
                         v_flex()
                             .flex_1()
                             .child(div().text_sm().font_medium().child("Start with the system"))
-                            .child(div().text_xs().text_color(muted).child("Opens QBuds in the tray when you log in.")),
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(muted)
+                                    .child("Opens QBuds in the tray when you log in."),
+                            ),
                     )
-                    .child(Switch::new("autostart").checked(crate::autostart::enabled()).on_click(cx.listener(
-                        |_, on: &bool, window, cx| {
+                    .child(Switch::new("autostart").checked(crate::autostart::enabled()).on_click(
+                        cx.listener(|_, on: &bool, window, cx| {
                             if let Err(e) = crate::autostart::set(*on) {
                                 window.push_notification(
                                     Notification::error(format!("Could not change autostart: {e}")),
@@ -531,8 +544,8 @@ impl QBuds {
                                 );
                             }
                             cx.notify();
-                        },
-                    ))),
+                        }),
+                    )),
             )
             .into_any_element()
     }
@@ -722,7 +735,6 @@ fn section(title: &'static str, cx: &mut Context<QBuds>) -> Div {
         .border_color(theme.border)
         .child(div().text_sm().font_semibold().child(title))
 }
-
 
 fn toggle_text(t: Toggle) -> (&'static str, &'static str) {
     match t {

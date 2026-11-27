@@ -53,9 +53,9 @@ pub fn noise_label(m: NoiseMode) -> &'static str {
 mod linux {
     use std::time::Duration;
 
-    use ksni::menu::{MenuItem, RadioGroup, RadioItem, StandardItem};
     use ksni::ToolTip;
     use ksni::blocking::TrayMethods as _;
+    use ksni::menu::{MenuItem, RadioGroup, RadioItem, StandardItem};
     use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
     use super::{Tray, TrayAction, TrayInfo, noise_label};
@@ -112,7 +112,11 @@ mod linux {
         }
 
         fn tool_tip(&self) -> ToolTip {
-            ToolTip { title: self.info.title.clone(), description: self.info.detail.clone(), ..Default::default() }
+            ToolTip {
+                title: self.info.title.clone(),
+                description: self.info.detail.clone(),
+                ..Default::default()
+            }
         }
 
         fn activate(&mut self, _x: i32, _y: i32) {
