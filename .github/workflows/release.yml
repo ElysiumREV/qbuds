@@ -1,0 +1,91 @@
+name: Release
+
+# Push a tag like v0.1.0 to publish a GitHub release with Linux and Windows builds.
+# "Run workflow" by hand builds the same files as artifacts, without publishing anything.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    name: Linux (AppImage, tarball)
+    # The oldest supported runner: the binaries then run on any glibc from 2.35 on.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libdbus-1-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libx11-xcb-dev libxcb1-dev libvulkan-dev \
+            libfontconfig1-dev libfreetype-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - run: scripts/build-appimage.sh dist
+
+      - name: Tarball
+        run: |
+          mkdir -p pkg/qbuds
+          cp target/release/qbuds target/release/qbuds-gui pkg/qbuds/
+          cp -r assets packaging README.md LICENSE pkg/qbuds/
+          tar -C pkg -czf dist/qbuds-linux-x86_64.tar.gz qbuds
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+
+  windows:
+    name: Windows (zip)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo build --release --locked -p qbuds-cli -p qbuds-gui
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path target/release/qbuds.exe, target/release/qbuds-gui.exe, README.md, LICENSE `
+            -DestinationPath dist/qbuds-windows-x86_64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+
+  publish:
+    name: Publish
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" --title "QBuds $GITHUB_REF_NAME" --generate-notes \
+            $(case "$GITHUB_REF_NAME" in v0.*) echo --prerelease ;; esac)

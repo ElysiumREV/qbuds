@@ -61,9 +61,17 @@ impl Bluez {
 
     /// Known QCY devices, plus anything discovered during `duration` (zero = cache only).
     pub async fn scan(&self, duration: Duration) -> Result<Vec<Found>> {
+        self.scan_inner(duration, false).await
+    }
+
+    /// With `early`, discovery stops as soon as a QCY device shows up instead of running for the
+    /// whole `duration`.
+    async fn scan_inner(&self, duration: Duration, early: bool) -> Result<Vec<Found>> {
         if !duration.is_zero() {
             // Discovery refreshes the advertisement data of devices BlueZ already knows
             // without announcing them again, so everything is inspected once it is over.
+            // The control address is not bonded, so BlueZ drops it while it is silent and
+            // announces it again when it comes back: that is what `early` waits for.
             let events = self.adapter.discover_devices().await?;
             pin_mut!(events);
             let deadline = tokio::time::sleep(duration);
@@ -71,7 +79,17 @@ impl Bluez {
             loop {
                 tokio::select! {
                     _ = &mut deadline => break,
-                    ev = events.next() => if ev.is_none() { break },
+                    ev = events.next() => match ev {
+                        None => break,
+                        Some(bluer::AdapterEvent::DeviceAdded(addr)) if early => {
+                            if let Ok(Some(f)) = self.inspect(addr).await
+                                && f.advert.is_some()
+                            {
+                                break;
+                            }
+                        }
+                        Some(_) => {}
+                    },
                 }
             }
         }
@@ -89,8 +107,8 @@ impl Bluez {
         Ok(list)
     }
 
-    /// The earbuds to talk to: `address` if given, else the best known device, else whatever
-    /// shows up during `scan_for`. `None` if nothing was found.
+    /// The earbuds to talk to: `address` if given, else the best known device, else the first one
+    /// that shows up within `scan_for`. `None` if nothing was found.
     pub async fn find(&self, address: Option<Address>, scan_for: Duration) -> Result<Option<Found>> {
         if let Some(addr) = address {
             if let Some(f) = self.inspect(addr).await.ok().flatten() {
@@ -101,7 +119,7 @@ impl Bluez {
         }
         let mut list = self.scan(Duration::ZERO).await?;
         if list.is_empty() {
-            list = self.scan(scan_for).await?;
+            list = self.scan_inner(scan_for, true).await?;
         }
         Ok(list.into_iter().next())
     }

@@ -14,8 +14,9 @@ use tokio::time::{Instant, MissedTickBehavior, interval, sleep_until};
 const LIVE_POLL: Duration = Duration::from_secs(2);
 /// Full re-read, to catch changes made elsewhere (phone app, CLI) the device does not announce.
 const FULL_POLL: Duration = Duration::from_secs(15);
-/// Wait before searching again after the earbuds went away.
-const RETRY: Duration = Duration::from_secs(5);
+/// Pause between searches. A search itself lasts up to `SCAN_FOR` but ends as soon as the
+/// earbuds show up, so they connect within a few seconds of leaving the case.
+const RETRY: Duration = Duration::from_secs(3);
 /// Consecutive failed polls before the link is considered lost.
 const MAX_POLL_FAILURES: u32 = 3;
 
@@ -342,7 +343,7 @@ mod ble {
     use qbuds_ble::{Ble, BtAddress, Found};
     use qbuds_core::transport::Link;
 
-    const SCAN_FOR: Duration = Duration::from_secs(10);
+    const SCAN_FOR: Duration = Duration::from_secs(20);
 
     #[derive(Default)]
     pub struct Bluetooth {

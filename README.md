@@ -3,9 +3,10 @@
 Unofficial, open-source desktop app for **QCY earbuds**: control ANC, EQ, gestures and more
 from your computer, no phone needed.
 
-> **Status:** early development. The protocol is reverse-engineered and verified on hardware. The
-> desktop app (Rust + [GPUI](https://www.gpui.rs/)) and the `qbuds` command-line tool work on
-> Linux. Windows support builds and is waiting for its first test on real earbuds.
+> **Status:** early development (0.1). The protocol is reverse-engineered and verified on
+> hardware. The desktop app (Rust + [GPUI](https://www.gpui.rs/)) and the `qbuds` command-line
+> tool work on Linux, verified with a QCY T13 ANC, the only model supported so far. Windows builds
+> and passes CI but has **not been tested on real earbuds yet**.
 
 ## Supported devices
 
@@ -24,13 +25,26 @@ Support for more QCY models is planned through per-model drivers.
 - Touch gestures (single / double / triple tap per bud)
 - Device name and left/right volume balance
 
+## Download
+
+From the [releases page](https://github.com/ElysiumREV/qbuds/releases):
+
+- **Linux:** `QBuds-x86_64.AppImage` (any distribution with glibc 2.35 or newer). Make it
+  executable and run it. `./QBuds-x86_64.AppImage cli status` runs the command-line tool.
+  Or the `qbuds-linux-x86_64.tar.gz` binaries.
+- **Windows (untested):** `qbuds-windows-x86_64.zip`.
+
+Or build from source: `scripts/install-linux.sh` installs QBuds for your user on Linux.
+
 ## Before you start
 
 - Linux with BlueZ, or Windows 10/11 with Bluetooth LE. Pair the earbuds with your computer as
   usual.
 - Close the QCY phone app: the earbuds accept only one controller at a time.
-- Take **both** earbuds out of the case to connect. Once connected you can put one back: every
-  setting keeps working except noise control, which the earbuds only change with both buds out.
+- Take **both** earbuds out of the case to connect. The earbuds only offer their control channel
+  then; QBuds connects within seconds and keeps the connection while it runs (in the tray, too).
+  After that you can put one back: every setting keeps working except noise control, which the
+  earbuds only change with both buds out.
 
 ## Desktop app
 

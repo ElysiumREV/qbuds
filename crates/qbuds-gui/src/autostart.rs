@@ -28,7 +28,11 @@ mod imp {
                 r => r,
             };
         }
-        let exe = std::env::current_exe()?;
+        // Inside an AppImage the binary runs from a temporary mount; start the AppImage itself.
+        let exe = match std::env::var_os("APPIMAGE") {
+            Some(p) => PathBuf::from(p),
+            None => std::env::current_exe()?,
+        };
         std::fs::create_dir_all(path.parent().expect("autostart dir"))?;
         std::fs::write(
             &path,

@@ -13,3 +13,4 @@ __pycache__/
 # Captures may contain personal device addresses
 *.btsnoop
 *.log
+/dist/

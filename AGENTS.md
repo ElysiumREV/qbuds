@@ -34,7 +34,9 @@ CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-ta
 `cargo test` with warnings as errors, on Linux and Windows; run them before pushing. Check the
 Windows build locally with `rustup target add x86_64-pc-windows-msvc` and
 `cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc` (no linking needed).
-Running the workflow by hand also uploads Windows executables.
+Releases: push a `v*` tag and `.github/workflows/release.yml` publishes the AppImage
+(`scripts/build-appimage.sh`, built on Ubuntu 22.04 for an old glibc), a Linux tarball and a
+Windows zip. Running it by hand only uploads them as artifacts.
 
 ## Hard rules
 

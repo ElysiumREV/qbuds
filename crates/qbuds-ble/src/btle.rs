@@ -60,9 +60,20 @@ impl Ble {
 
     /// Devices seen so far, plus anything discovered during `duration` (zero = cache only).
     pub async fn scan(&self, duration: Duration) -> Result<Vec<Found>> {
+        self.scan_inner(duration, false).await
+    }
+
+    /// With `early`, scanning stops as soon as a QCY advertisement is seen.
+    async fn scan_inner(&self, duration: Duration, early: bool) -> Result<Vec<Found>> {
         if !duration.is_zero() {
             self.adapter.start_scan(ScanFilter::default()).await?;
-            tokio::time::sleep(duration).await;
+            let deadline = tokio::time::Instant::now() + duration;
+            while tokio::time::Instant::now() < deadline {
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                if early && self.seen_advert().await {
+                    break;
+                }
+            }
             if let Err(e) = self.adapter.stop_scan().await {
                 tracing::debug!(%e, "stop_scan");
             }
@@ -79,8 +90,19 @@ impl Ble {
         Ok(found)
     }
 
-    /// The earbuds to talk to: `address` if given, else the best known device, else whatever
-    /// shows up during `scan_for`. `None` if nothing was found.
+    async fn seen_advert(&self) -> bool {
+        for p in self.adapter.peripherals().await.unwrap_or_default() {
+            if let Ok(Some(f)) = inspect(&p).await
+                && f.advert.is_some()
+            {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// The earbuds to talk to: `address` if given, else the best known device, else the first one
+    /// that shows up within `scan_for`. `None` if nothing was found.
     pub async fn find(&self, address: Option<BDAddr>, scan_for: Duration) -> Result<Option<Found>> {
         if let Some(addr) = address {
             if let Some(f) = self.inspect(addr).await.ok().flatten() {
@@ -91,7 +113,7 @@ impl Ble {
         }
         let mut list = self.scan(Duration::ZERO).await?;
         if list.is_empty() {
-            list = self.scan(scan_for).await?;
+            list = self.scan_inner(scan_for, true).await?;
         }
         Ok(list.into_iter().next())
     }

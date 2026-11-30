@@ -63,14 +63,3 @@ jobs:
       - run: cargo clippy --workspace --all-targets
       - run: cargo test --workspace --config 'profile.dev.package."*".opt-level=0'
 
-      # Run the workflow by hand ("Run workflow" on GitHub) to get Windows executables to try.
-      - name: Release build
-        if: github.event_name == 'workflow_dispatch'
-        run: cargo build --release -p qbuds-cli -p qbuds-gui
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
-        with:
-          name: qbuds-windows
-          path: |
-            target/release/qbuds.exe
-            target/release/qbuds-gui.exe
