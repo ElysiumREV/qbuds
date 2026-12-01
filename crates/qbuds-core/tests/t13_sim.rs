@@ -130,7 +130,8 @@ async fn case_events_are_forwarded() {
     let mut events = dev.subscribe();
     sim.set_in_case(true, true);
     assert_eq!(events.recv().await.unwrap(), DeviceEvent::Changed);
-    assert_eq!(dev.refresh_live().await.unwrap().battery.left.map(|l| l.percent), Some(0));
+    // A bud in the case reports 0, which means "no reading".
+    assert_eq!(dev.refresh_live().await.unwrap().battery.left, None);
 }
 
 #[tokio::test(start_paused = true)]
