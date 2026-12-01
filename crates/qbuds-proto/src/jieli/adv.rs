@@ -141,7 +141,9 @@ impl AdvInfo {
             let first = d.first().copied();
             match kind {
                 kind::BATTERY => {
-                    let lvl = |i: usize| d.get(i).copied().map(Level::from_byte);
+                    // 0 means "no reading": the case with no bud in it, or a bud sitting in the
+                    // case. A battery that was really empty could not report anything.
+                    let lvl = |i: usize| d.get(i).copied().filter(|&b| b != 0).map(Level::from_byte);
                     info.battery = Some(Battery { left: lvl(0), right: lvl(1), case: lvl(2) });
                 }
                 kind::NAME => info.name = Some(String::from_utf8_lossy(d).into_owned()),
@@ -194,14 +196,7 @@ mod tests {
     fn parses_real_t13_response() {
         let info = AdvInfo::parse(&hex(T13_ALL));
         let full = Level { percent: 100, charging: false };
-        assert_eq!(
-            info.battery,
-            Some(Battery {
-                left: Some(full),
-                right: Some(full),
-                case: Some(Level { percent: 0, charging: false })
-            })
-        );
+        assert_eq!(info.battery, Some(Battery { left: Some(full), right: Some(full), case: None }));
         assert_eq!(info.name.as_deref(), Some("QCY-T13 ANC"));
         assert_eq!(info.work_mode, Some(1));
         assert_eq!(info.sleep, Some(2));

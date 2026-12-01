@@ -93,7 +93,7 @@ Responses to `0xC1` are a list of `[len, type, data(len-1)]` entries.
 
 | Type | Mask bit | Field | Format | Status |
 |------|----------|-------|--------|--------|
-| 0 | `0x0001` | battery | 3 bytes L/R/case, bit7 = charging | read ✔ |
+| 0 | `0x0001` | battery | 3 bytes L/R/case, bit7 = charging; `0` = no reading (case with both buds out, bud in the case) | read ✔ |
 | 1 | `0x0002` | device name | UTF-8, ≤ 32 bytes | **read + write ✔** (applies at once; BlueZ shows it after reconnecting) |
 | 2 | `0x0004` | gestures | triplets `(key, action, function)` | read ✔ |
 | 3 | `0x0008` | LED settings | pairs `(scene, effect)` | – |

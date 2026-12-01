@@ -8,6 +8,11 @@ from your computer, no phone needed.
 > tool work on Linux, verified with a QCY T13 ANC, the only model supported so far. Windows builds
 > and passes CI but has **not been tested on real earbuds yet**.
 
+<p align="center">
+  <img src="docs/screenshots/light_mode.png" alt="QBuds, light theme" width="49%">
+  <img src="docs/screenshots/dark_mode.png" alt="QBuds, dark theme" width="49%">
+</p>
+
 ## Supported devices
 
 | Model | Chip family | Status |

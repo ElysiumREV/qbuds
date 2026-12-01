@@ -615,8 +615,6 @@ impl QBuds {
             .gap_2()
             .px_5()
             .py_3()
-            .border_t_1()
-            .border_color(cx.theme().border)
             .child(
                 Button::new("refresh")
                     .ghost()
@@ -691,36 +689,72 @@ impl QBuds {
     }
 }
 
+/// From this window width on, the sections are laid out in two columns.
+const WIDE_FROM: f32 = 1080.;
+/// Content width: one column, two columns.
+const NARROW_MAX: f32 = 760.;
+const WIDE_MAX: f32 = 1320.;
+
 impl Render for QBuds {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let wide = window.viewport_size().width >= px(WIDE_FROM);
+        let max_w = px(if wide { WIDE_MAX } else { NARROW_MAX });
         let theme = cx.theme();
         let root = v_flex().size_full().bg(theme.background).text_color(theme.foreground);
-        let root = root.child(self.render_header(cx));
+        let root = root.child(div().w_full().max_w(max_w).mx_auto().child(self.render_header(cx)));
         let (Conn::Connected { demo, .. }, Some(model), Some(state)) =
             (&self.conn, self.model, self.state.clone())
         else {
             return root.child(self.render_waiting(cx));
         };
         let demo = *demo;
+        let column = || v_flex().gap_3().min_w_0();
+        let content = if wide {
+            // The equalizer and touch controls are the tallest sections; they get a column of
+            // their own so both columns end up about the same height.
+            h_flex()
+                .items_start()
+                .gap_3()
+                .child(
+                    column()
+                        .flex_1()
+                        .child(self.render_battery(&state.battery, cx))
+                        .child(self.render_noise(model, &state, cx))
+                        .child(self.render_toggles(model, &state, cx))
+                        .child(self.render_device(model, &state, cx))
+                        .child(self.render_app_settings(cx)),
+                )
+                .child(
+                    column()
+                        .flex_1()
+                        .child(self.render_eq(model, &state, cx))
+                        .child(self.render_gestures(model, &state, cx)),
+                )
+                .into_any_element()
+        } else {
+            column()
+                .child(self.render_battery(&state.battery, cx))
+                .child(self.render_noise(model, &state, cx))
+                .child(self.render_eq(model, &state, cx))
+                .child(self.render_toggles(model, &state, cx))
+                .child(self.render_gestures(model, &state, cx))
+                .child(self.render_device(model, &state, cx))
+                .child(self.render_app_settings(cx))
+                .into_any_element()
+        };
         root.child(
-            div().id("content").flex_1().overflow_y_scroll().child(
-                v_flex()
-                    .w_full()
-                    .max_w(px(760.))
-                    .mx_auto()
-                    .gap_3()
-                    .px_5()
-                    .pb_5()
-                    .child(self.render_battery(&state.battery, cx))
-                    .child(self.render_noise(model, &state, cx))
-                    .child(self.render_eq(model, &state, cx))
-                    .child(self.render_toggles(model, &state, cx))
-                    .child(self.render_gestures(model, &state, cx))
-                    .child(self.render_device(model, &state, cx))
-                    .child(self.render_app_settings(cx)),
-            ),
+            div()
+                .id("content")
+                .flex_1()
+                .overflow_y_scroll()
+                .child(div().w_full().max_w(max_w).mx_auto().px_5().pb_5().child(content)),
         )
-        .child(self.render_footer(demo, cx))
+        .child(
+            div()
+                .border_t_1()
+                .border_color(cx.theme().border)
+                .child(div().w_full().max_w(max_w).mx_auto().child(self.render_footer(demo, cx))),
+        )
     }
 }
 
