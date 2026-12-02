@@ -19,7 +19,12 @@ thiserror = "2"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
+# Full debug info makes every GUI binary over 1 GB. Line tables keep file:line in backtraces.
+[profile.dev]
+debug = "line-tables-only"
+
 # GPUI is slow unoptimised. Optimise dependencies even in debug builds; our own crates stay quick
 # to rebuild.
 [profile.dev.package."*"]
 opt-level = 2
+debug = false
